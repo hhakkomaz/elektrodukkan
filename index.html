@@ -405,8 +405,8 @@
     ];
 
     const STAFF_CATALOG = [
-      { id: 'ahmet', name: 'Ahmet Yılmaz', role: 'Elektronik Çırağı', wage: 650, hireCost: 2200, speed: 1.0, shirt: 0x2563eb, hair: 0x221a15, skin: 0xe6b89c, desc: 'Satış tezgahında basit siparişleri karşılar ve sık sık temel-ileri sorular sorar.' },
-      { id: 'zeynep', name: 'Zeynep Kaya', role: 'Elektronik Teknikeri', wage: 1150, hireCost: 4800, speed: 1.55, shirt: 0x0d9488, hair: 0x3b2314, skin: 0xf1c7ad, desc: 'Hızlı servis yapar, tamir hazırlığına destek olur ve ileri düzey sorularla puan kazandırır.' }
+      { id: 'ahmet', name: 'Ahmet Yılmaz', role: 'Elektronik Çırağı', minLevel: 1, wage: 650, hireCost: 2200, speed: 1.0, shirt: 0x2563eb, hair: 0x221a15, skin: 0xe6b89c, desc: 'Satış tezgahında basit siparişleri karşılar ve sık sık temel-ileri sorular sorar.' },
+      { id: 'zeynep', name: 'Zeynep Kaya', role: 'Elektronik Teknikeri', minLevel: 2, wage: 1150, hireCost: 4800, speed: 1.55, shirt: 0x0d9488, hair: 0x3b2314, skin: 0xf1c7ad, desc: 'Hızlı servis yapar, tamir hazırlığına destek olur ve ileri düzey sorularla puan kazandırır.' }
     ];
 
     const BRANCH_CATALOG = [
@@ -2897,20 +2897,25 @@
           <div class="flex flex-col gap-3">
             ${STAFF_CATALOG.map(st => {
               const hired = state.staff.includes(st.id);
+              const reqLv = st.minLevel || 1;
+              const locked = !hired && state.level < reqLv;
               return `
-                <div class="rounded-2xl p-4 bg-slate-900/75 border ${hired ? 'border-emerald-400/60' : 'border-slate-700/70'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="rounded-2xl p-4 bg-slate-900/75 border ${hired ? 'border-emerald-400/60' : locked ? 'border-slate-700/50 opacity-85' : 'border-slate-700/70'} flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-2 flex-wrap">
                       <span class="font-extrabold text-sm text-white">${st.name}</span>
-                      <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold">${st.role}</span>
-                      ${hired ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300 font-bold">Çalışıyor</span>' : ''}
+                      <span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold">${st.role}</span>
+                      ${reqLv > 1 ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-indigo-500/25 text-indigo-200 font-bold">Min Sv.${reqLv}</span>` : ''}
+                      ${hired ? '<span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300 font-bold">Çalışıyor</span>' : ''}
                     </div>
-                    <p class="text-xs text-slate-300 mt-1">${st.desc}</p>
-                    <div class="text-[11px] text-slate-300 mt-1.5 mono">Günlük Maaş: <span class="text-rose-300">${fmtTL(st.wage)}/g</span> • İşe Alım: <span class="text-amber-300">${fmtTL(st.hireCost)}</span></div>
+                    <p class="text-xs text-slate-200 mt-1">${st.desc}</p>
+                    <div class="text-xs text-slate-300 mt-1.5 mono">Günlük Maaş: <span class="text-rose-300">${fmtTL(st.wage)}/g</span> • İşe Alım: <span class="text-amber-300">${fmtTL(st.hireCost)}</span></div>
                   </div>
                   <div class="shrink-0">
                     ${hired ? `
                       <button data-fire="${st.id}" class="fire-btn px-3.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/40 text-rose-200 text-xs font-bold">İşten Çıkar</button>
+                    ` : locked ? `
+                      <button disabled class="px-4 py-2 rounded-xl bg-slate-800 text-slate-400 border border-slate-700 text-xs font-bold cursor-not-allowed">🔒 Seviye ${reqLv} Gerekli</button>
                     ` : `
                       <button data-hire="${st.id}" class="hire-btn px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold">İşe Al (${fmtTL(st.hireCost)})</button>
                     `}
@@ -2933,6 +2938,7 @@
         document.querySelectorAll('.hire-btn').forEach(btn => {
           btn.addEventListener('click', () => {
             const st = STAFF_CATALOG.find(x => x.id === btn.dataset.hire);
+            if (state.level < (st.minLevel || 1)) { SFX.wrong(); toast(`Bu eleman için en az Seviye ${st.minLevel} olmalısın!`, 'warn'); return; }
             if (state.money < st.hireCost) { SFX.wrong(); toast('İşe alım bütçen yetersiz!', 'error'); return; }
             state.money -= st.hireCost;
             state.staff.push(st.id);
